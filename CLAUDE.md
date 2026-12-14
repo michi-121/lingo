@@ -37,7 +37,7 @@ GitHub (update check). Sibling apps with the same shape: `C:\dev\flashcards`
 - Keep the CSP in `tauri.conf.json` strict (`connect-src` is IPC only); Google and GitHub are called from Rust.
 - Language codes: Google's spelling. Suffixed codes Google keeps (`zh-CN`, `zh-TW`, `mni-Mtei`) must be in `REGIONAL` in `settings.rs`, or `normalise_lang` rewrites them.
 - Identifier `com.lingo.translate` and the default publisher: changing either moves the data folder, the keychain item or the NSIS install key. Don't, without a carry-over like Flashcards' `adopt_old_folders`.
-- The repo is public (since 2026-11-17; recreated that day so no pre-rewrite commits remain). The update check reads `api.github.com/repos/gaggi32/lingo/releases/latest` without a token, and the in-app updater (`install_update`, main window only) reads `releases/latest/download/latest.json`, so both need the repo public.
+- The repo is public (since 2026-11-17; recreated that day so no pre-rewrite commits remain). The update check reads `api.github.com/repos/michi-121/lingo/releases/latest` without a token, and the in-app updater (`install_update`, main window only) reads `releases/latest/download/latest.json`, so both need the repo public.
 - Version lives in three places: `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`. The release job refuses a tag that does not match all three.
 
 ## Testing note

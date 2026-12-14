@@ -86,11 +86,11 @@ const USAGE_CHANGED: &str = "usage-changed";
 const KEY_CHANGED: &str = "key-changed";
 
 /// Where a new version is downloaded, and where the update check asks.
-const DOWNLOAD_PAGE: &str = "https://github.com/gaggi32/lingo/releases/latest";
-const LATEST_RELEASE: &str = "https://api.github.com/repos/gaggi32/lingo/releases/latest";
+const DOWNLOAD_PAGE: &str = "https://github.com/michi-121/lingo/releases/latest";
+const LATEST_RELEASE: &str = "https://api.github.com/repos/michi-121/lingo/releases/latest";
 /// The recent releases, newest first: read only when a newer one is out, for
 /// the notes of every version the update brings.
-const RELEASE_LIST: &str = "https://api.github.com/repos/gaggi32/lingo/releases?per_page=20";
+const RELEASE_LIST: &str = "https://api.github.com/repos/michi-121/lingo/releases?per_page=20";
 
 /// Hosts a link in the UI may open in the default browser. Everything else is
 /// refused, and the webviews themselves never navigate away from the app.
@@ -1126,7 +1126,7 @@ mod tests {
     fn links_open_only_for_the_allow_list() {
         assert!(allowed_link("https://console.cloud.google.com/apis/credentials").is_some());
         assert!(allowed_link("https://docs.cloud.google.com/translate/quotas").is_some());
-        assert!(allowed_link("https://github.com/gaggi32/lingo/releases").is_some());
+        assert!(allowed_link("https://github.com/michi-121/lingo/releases").is_some());
         assert!(allowed_link("http://console.cloud.google.com/").is_none());
         assert!(allowed_link("https://evil.example/").is_none());
         assert!(allowed_link("https://github.com.evil.example/").is_none());

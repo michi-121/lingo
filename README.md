@@ -14,7 +14,7 @@ and Lingo is set up so that, out of the box, it cannot spend more than that.
 ## Download
 
 Get the newest version from the
-[releases page](https://github.com/gaggi32/lingo/releases/latest):
+[releases page](https://github.com/michi-121/lingo/releases/latest):
 
 | Your computer | File |
 | --- | --- |

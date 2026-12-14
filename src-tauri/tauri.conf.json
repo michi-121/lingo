@@ -80,7 +80,7 @@
     "category": "Productivity",
     "shortDescription": "Pop-up translator powered by Google Cloud Translation",
     "longDescription": "Lingo puts a translator one keystroke away: hit the hotkey, a small card appears with whatever is on your clipboard already translated, and it disappears the moment you click away. It translates through the Google Cloud Translation API using your own key, so the text goes to your project and nowhere else.",
-    "copyright": "© 2026 gaggi32",
+    "copyright": "© 2026 michi-121",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -108,7 +108,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDU3NTZFRkE1MDU3MEE3REIKUldUYnAzQUZwZTlXVngvSWtrNnBkVXdHOFVWNjNlUlY5UEJWSzZJTjVlUjNVNjBxQUtsV2xra0wK",
       "endpoints": [
-        "https://github.com/gaggi32/lingo/releases/latest/download/latest.json"
+        "https://github.com/michi-121/lingo/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"
