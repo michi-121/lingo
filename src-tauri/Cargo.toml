@@ -1,6 +1,6 @@
 [package]
 name = "lingo"
-version = "1.3.1"
+version = "1.3.2"
 description = "Lingo — pop-up translator powered by the Google Cloud Translation API"
 authors = ["michi-121"]
 edition = "2021"

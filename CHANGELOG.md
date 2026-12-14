@@ -2,6 +2,10 @@
 
 All notable changes to Lingo. Versions from 0.2.0 on match the GitHub releases.
 
+## [1.3.2] — 2026-12-14
+### Changed
+- Lingo now looks for updates at its new address on GitHub (github.com/michi-121/lingo). Nothing else changes.
+
 ## [1.3.1] — 2026-11-30
 ### Fixed
 - After an update Lingo opens its window. If it had been started at login, it came back only in the tray and seemed not to open.
