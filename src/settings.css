@@ -1,6 +1,10 @@
 /* The settings screen (components/SettingsKit.tsx). The same file in Dash and
    Lingo; each gives its own --set-* colours in index.css. */
 
+/* Room for the scrollbar on short tabs too, or the page moves sideways between tabs. */
+.tidy-scroll:has(.set-head) {
+  scrollbar-gutter: stable;
+}
 .set-head {
   display: flex;
   flex-wrap: wrap;
