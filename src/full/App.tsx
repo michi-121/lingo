@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CogIcon } from "../components/CogIcon";
+import LingoMark from "../components/LingoMark";
 import { Presence } from "../components/motion/Presence";
 import { useGlide } from "../components/motion/useGlide";
 import Workbench from "./Workbench";
@@ -145,10 +146,7 @@ export default function App() {
       {/* ---- Rail ---------------------------------------------------------- */}
       <nav className="flex w-[212px] shrink-0 flex-col border-r border-slate-900/[0.07] px-3 py-4 dark:border-white/[0.07]">
         <div className="mb-6 flex items-center gap-2.5 px-2">
-          {/* The mark echoes the pop-up's accent spine. */}
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-iris-600 text-white dark:bg-iris-500">
-            <LanguagesIcon className="text-[16px]" />
-          </span>
+          <LingoMark className="h-8 w-8 shrink-0" />
           <div className="leading-tight">
             <p className="text-[14px] font-medium">Lingo</p>
             <p className="text-[11px] text-slate-500 dark:text-slate-400">

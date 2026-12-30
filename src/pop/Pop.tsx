@@ -19,6 +19,7 @@ import {
   SwapIcon,
 } from "../components/icons";
 import {
+  askKey,
   errorText,
   getSettings,
   hidePop,
@@ -77,6 +78,12 @@ export default function Pop() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   /** Guards against a slow response overwriting a newer one. */
   const requestSeq = useRef(0);
+  /**
+   * What was last sent for translating, until it fails or the card is emptied.
+   * Live translation skips it: a card opened on the clipboard has already asked,
+   * and asking again would be billed again.
+   */
+  const asked = useRef<string | null>(null);
 
   /** `null` means "not asked yet", which is not the same as "no key". */
   const needsKey = keyStatus !== null && !keyStatus.present;
@@ -184,12 +191,14 @@ export default function Pop() {
       const seq = ++requestSeq.current;
 
       if (!trimmed) {
+        asked.current = null;
         setResult(null);
         setError("");
         setBusy(false);
         return;
       }
 
+      asked.current = askKey(trimmed, from, to);
       setBusy(true);
       setError("");
       try {
@@ -203,6 +212,7 @@ export default function Pop() {
         if (settings?.autoCopy) await writeText(t.text);
       } catch (err) {
         if (seq !== requestSeq.current) return;
+        asked.current = null;
         setError(errorText(err));
         setResult(null);
       } finally {
@@ -217,10 +227,14 @@ export default function Pop() {
     if (!settings?.liveTranslate) return;
     if (needsKey) return;
     if (!input.trim()) {
+      asked.current = null;
       setResult(null);
       return;
     }
-    const t = setTimeout(() => void run(input, source, target), DEBOUNCE_MS);
+    const t = setTimeout(() => {
+      if (asked.current === askKey(input.trim(), source, target)) return;
+      void run(input, source, target);
+    }, DEBOUNCE_MS);
     return () => clearTimeout(t);
   }, [input, source, target, settings?.liveTranslate, needsKey, run]);
 
@@ -228,6 +242,7 @@ export default function Pop() {
 
   const reset = useCallback((seed: string) => {
     requestSeq.current++;
+    asked.current = null;
     setInput(seed);
     setResult(null);
     setError("");
@@ -278,6 +293,10 @@ export default function Pop() {
     if (!result) return;
     await writeText(result.text);
     setCopied((n) => n + 1);
+  }, [result]);
+
+  const keep = useCallback(async () => {
+    if (!result) return;
     if (settings?.saveHistory) {
       try {
         await record({
@@ -295,8 +314,10 @@ export default function Pop() {
 
   const commitAndClose = useCallback(async () => {
     await commit();
+    // The card doesn't wait for the history.
+    void keep();
     await dismiss();
-  }, [commit, dismiss]);
+  }, [commit, keep, dismiss]);
 
   /**
    * Swap the pair and carry the translation back into the input — the natural
@@ -314,6 +335,7 @@ export default function Pop() {
     setSwaps((n) => n + 1);
     void remember(nextSource, nextTarget);
     if (result) {
+      asked.current = null;
       setInput(result.text);
       setResult(null);
     }
@@ -563,7 +585,7 @@ export default function Pop() {
 
                 <button
                   type="button"
-                  onClick={() => void commit()}
+                  onClick={() => void commit().then(keep)}
                   disabled={!result}
                   className="ghost ml-auto disabled:opacity-40 disabled:hover:bg-transparent"
                   title="Copy the translation"

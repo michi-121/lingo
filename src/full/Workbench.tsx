@@ -9,7 +9,7 @@ import {
   KeyIcon,
   SwapIcon,
 } from "../components/icons";
-import { errorText, maxCharacters, translate } from "../lib/api";
+import { askKey, errorText, maxCharacters, translate } from "../lib/api";
 import { nameOf, resolve } from "../lib/languages";
 import { startPair, withLastPair, type Pair } from "../lib/pair";
 import { useKeyStatus } from "../lib/useKeyStatus";
@@ -62,6 +62,8 @@ export default function Workbench({
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const requestSeq = useRef(0);
+  /** What was last sent (see `asked` in Pop.tsx): live translation skips it. */
+  const asked = useRef<string | null>(null);
 
   /** `null` means "not asked yet", which is not the same as "no key". */
   const needsKey = keyStatus !== null && !keyStatus.present;
@@ -89,6 +91,7 @@ export default function Workbench({
     // A stored row is a record of an answer, not the answer itself, so the
     // target pane stays empty until it is translated again.
     setResult(null);
+    asked.current = null;
     setTarget(handoff.targetLang);
     setError("");
     onHandoffUsed();
@@ -101,11 +104,13 @@ export default function Workbench({
       const seq = ++requestSeq.current;
 
       if (!trimmed) {
+        asked.current = null;
         setResult(null);
         setError("");
         return;
       }
 
+      asked.current = askKey(trimmed, from, to);
       setBusy(true);
       setError("");
       try {
@@ -127,6 +132,7 @@ export default function Workbench({
         }
       } catch (err) {
         if (seq !== requestSeq.current) return;
+        asked.current = null;
         setError(errorText(err));
         setResult(null);
       } finally {
@@ -143,6 +149,7 @@ export default function Workbench({
   useEffect(() => {
     if (!settings.liveTranslate) return;
     if (!input.trim()) {
+      asked.current = null;
       setResult(null);
       return;
     }
@@ -153,10 +160,10 @@ export default function Workbench({
     // so in words worth more than a repeated error.
     if (needsKey) return;
 
-    const t = setTimeout(
-      () => void run(input, source, target, false),
-      DEBOUNCE_MS,
-    );
+    const t = setTimeout(() => {
+      if (asked.current === askKey(input.trim(), source, target)) return;
+      void run(input, source, target, false);
+    }, DEBOUNCE_MS);
     return () => clearTimeout(t);
   }, [input, source, target, settings.liveTranslate, maxChars, needsKey, run]);
 
@@ -204,6 +211,7 @@ export default function Workbench({
       target: resolve(languages, source || detected),
     });
     if (result) {
+      asked.current = null;
       setInput(result.text);
       setResult(null);
     }

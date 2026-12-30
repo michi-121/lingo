@@ -105,3 +105,8 @@ export function errorText(err: unknown): string {
   if (err instanceof Error) return err.message;
   return "Something went wrong talking to Google.";
 }
+
+/** One request as a string, to tell whether it was made already. */
+export function askKey(text: string, from: string, to: string): string {
+  return JSON.stringify([text, from, to]);
+}

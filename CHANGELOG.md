@@ -2,6 +2,16 @@
 
 All notable changes to Lingo. Versions from 0.2.0 on match the GitHub releases.
 
+## [1.4.0] — 2026-12-30
+### Changed
+- A new icon.
+- On Windows 11 the title bar has the app's own colour, light or dark, without the icon and name.
+- A text you just translated comes back at once and doesn't count against your characters again.
+- A long history opens and searches faster, and Lingo uses less memory while its window is closed.
+- Uses less disk space: browser parts it never needed are no longer downloaded.
+### Fixed
+- Opening the pop-up with text on the clipboard sent it to Google twice.
+
 ## [1.3.2] — 2026-12-14
 ### Changed
 - Lingo now looks for updates at its new address on GitHub (github.com/michi-121/lingo). Nothing else changes.

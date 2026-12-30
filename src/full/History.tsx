@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { useDrawn } from "../components/motion/useDrawn";
 import { useListMotion } from "../components/motion/useListMotion";
 import {
   CheckIcon,
@@ -50,6 +51,7 @@ export default function History({
   const [shown, setShown] = useState("");
   const listRef = useRef<HTMLUListElement>(null);
   useListMotion(listRef, shown);
+  const { drawn, end } = useDrawn(entries.length, shown);
   /** The row just copied from. */
   const [copied, setCopied] = useState<number | null>(null);
   useEffect(() => {
@@ -58,6 +60,7 @@ export default function History({
     return () => clearTimeout(t);
   }, [copied]);
   const [query, setQuery] = useState("");
+
   const [error, setError] = useState("");
   const [loaded, setLoaded] = useState(false);
 
@@ -134,7 +137,7 @@ export default function History({
 
         {/* Mounted even when empty: the last row leaves from it. */}
         <ul ref={listRef} className="relative space-y-2">
-          {entries.map((e) => (
+          {entries.slice(0, drawn).map((e) => (
             <li
               key={e.id}
               data-flip={e.id}
@@ -210,6 +213,7 @@ export default function History({
             </li>
           ))}
         </ul>
+        <div ref={end} aria-hidden />
       </div>
     </div>
   );

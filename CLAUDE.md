@@ -13,7 +13,7 @@ GitHub (update check). Sibling apps with the same shape: `C:\dev\flashcards`
 - `npm run typecheck` — tsc.
 - `cargo test --manifest-path src-tauri/Cargo.toml` — Rust unit tests (needs `dist/` to exist; `mkdir dist` if missing).
 - `npm run tauri:build` — local installer in `src-tauri/target/release/bundle/`.
-- Icon: `node scripts/make-icon.mjs && npx tauri icon app-icon.png`, then delete everything in `src-tauri/icons/` except the five files `tauri.conf.json` lists.
+- Icon: drawn in `app-icon.svg` (also `src/components/LingoMark.tsx`): `npx tauri icon app-icon.svg`, then delete everything in `src-tauri/icons/` except the five files `tauri.conf.json` lists.
 
 ## Layout
 - `src-tauri/src/lib.rs` — windows (built from config in `setup` with a navigation guard), tray, hotkey, every command, link allow-list, update check.
@@ -31,6 +31,9 @@ GitHub (update check). Sibling apps with the same shape: `C:\dev\flashcards`
 - The UI never names a URL for Rust to fetch. Links go through `open_link` (https + `LINK_HOSTS`); add a host there only if a link needs it.
 - Both windows carry the same `additionalBrowserArgs` (they share one WebView2 environment, which refuses differing options). They keep wry's defaults and turn off WebView2's occlusion throttling, so a pop-up over the desk window keeps drawing. (That was not what made the pop-up a thin strip: its size was, see the pop-up rule below.) Hidden windows are still throttled.
 - Motion: `src/motion.css` and `src/components/motion/` are the same files in Dash and Lingo; change both. `Presence` (things that also animate out), `useGlide` (highlights), `useListMotion` (lists; `data-flip`, a `scene`, the list stays mounted when empty). Input never waits for an animation; reduced motion is kept just above 0 ms so `animationend` still fires.
+- Title bar: the native one, in the page's background (`titlebar.rs`, the same file in Dash, Lingo, Flashcards and Prep; Windows 11 only). The page sends the colour (`src/lib/titlebar.ts`), because only it knows its theme, and again whenever Windows switches light/dark.
+- The big window is built when it is first shown, on its own thread (building one inside a command deadlocks on Windows); only the hotkey window exists from the start. Nothing that must run in the background may live in it.
+- Long lists draw 50 rows at a time (`src/components/motion/useDrawn.ts`, the same file in Dash and Lingo).
 - The pop-up: Rust shows it blank (`pop-show`), the page plays `card-in`; closing sends `pop-hide`, the page plays `card-out`, then calls `pop_closed` and only then does Rust hide it (600 ms fallback). Never call `win.hide()` on it directly. `useCardFit` sizes it: measure with `offsetHeight` (never `getBoundingClientRect`, which includes the entrance's transforms) and send sizes one at a time (`latestOnly`).
 - Look: IBM Plex Sans (Windows' system font has no real 500, so `font-medium` drew as semibold). Flat surfaces, no gradients, inner rings, glass or ALL-CAPS titles.
 - Updates: the updater restarts the app with the arguments it was started with, so `--hidden` after a login launch. The first run of a version (`last-run` in the config folder) opens the window anyway.

@@ -6,6 +6,9 @@ import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-sans/600.css";
 import "./index.css";
 import "./motion.css";
+import { followTitleBar } from "./lib/titlebar";
+
+followTitleBar();
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>

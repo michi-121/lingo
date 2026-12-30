@@ -9,12 +9,14 @@
 mod google;
 mod secret;
 mod settings;
+mod titlebar;
 mod usage;
 
+use std::collections::VecDeque;
 use std::path::Path;
 use std::str::FromStr;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -22,7 +24,8 @@ use serde::Serialize;
 use tauri::{
     menu::{Menu, MenuItem, PredefinedMenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Emitter, Manager, Url, WindowEvent,
+    webview::PageLoadEvent,
+    AppHandle, Emitter, Manager, Url, WebviewWindow, WindowEvent,
 };
 #[cfg(not(debug_assertions))]
 use tauri_plugin_autostart::ManagerExt;
@@ -110,6 +113,34 @@ struct AppState {
     /// module docs in `settings.rs`.
     api_key: Mutex<String>,
     usage: Mutex<usage::Usage>,
+    recent: Mutex<Recent>,
+}
+
+/// The last answers, in memory only: asking for the same text again (a second
+/// press of the hotkey, going back a word) is answered from here and not billed.
+#[derive(Default)]
+struct Recent(VecDeque<(AskedFor, google::Translation)>);
+
+/// Text, source ("" to detect) and target.
+type AskedFor = (String, String, String);
+
+const RECENT_MAX: usize = 60;
+
+impl Recent {
+    fn get(&self, asked: &AskedFor) -> Option<google::Translation> {
+        let (_, found) = self.0.iter().find(|(a, _)| a == asked)?;
+        // Nothing is sent, so nothing is billed.
+        Some(google::Translation {
+            characters: 0,
+            ..found.clone()
+        })
+    }
+
+    fn put(&mut self, asked: AskedFor, answer: google::Translation) {
+        self.0.retain(|(a, _)| *a != asked);
+        self.0.push_front((asked, answer));
+        self.0.truncate(RECENT_MAX);
+    }
 }
 
 impl AppState {
@@ -240,12 +271,66 @@ fn toggle_pop(app: &AppHandle) {
     show_pop(app, seed);
 }
 
+/// Show the desk window, loading it the first time: until it is asked for, a
+/// tray app has no use for the memory it takes. Closing only hides it.
+///
+/// On a thread of its own, because building a window from a command or an event
+/// handler deadlocks on Windows.
 fn show_desk(app: &AppHandle) {
-    if let Some(win) = app.get_webview_window(MAIN_LABEL) {
+    static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+    let app = app.clone();
+    thread::spawn(move || {
+        let _one = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+        let win = match app.get_webview_window(MAIN_LABEL) {
+            Some(win) => win,
+            None => {
+                let (loaded, wait) = mpsc::channel();
+                match build_window(&app, MAIN_LABEL, move || {
+                    let _ = loaded.send(());
+                }) {
+                    Ok(win) => {
+                        // Shown once drawn, or after a moment all the same.
+                        let _ = wait.recv_timeout(Duration::from_secs(3));
+                        win
+                    }
+                    Err(e) => {
+                        eprintln!("could not open the window: {e}");
+                        return;
+                    }
+                }
+            }
+        };
         let _ = win.show();
         let _ = win.unminimize();
         let _ = win.set_focus();
-    }
+    });
+}
+
+/// Build a window declared in tauri.conf.json (with `"create": false`).
+///
+/// It may only show the app's own pages: navigation anywhere else is refused,
+/// and window.open / target=_blank open nothing.
+fn build_window(
+    app: &AppHandle,
+    label: &str,
+    loaded: impl Fn() + Send + Sync + 'static,
+) -> tauri::Result<WebviewWindow> {
+    let config = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|w| w.label == label)
+        .ok_or(tauri::Error::WindowNotFound)?;
+    tauri::WebviewWindowBuilder::from_config(app, config)?
+        .on_navigation(|url| is_app_url(url))
+        .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny)
+        .on_page_load(move |_, page| {
+            if page.event() == PageLoadEvent::Finished {
+                loaded();
+            }
+        })
+        .build()
 }
 
 /// The app's own pages only. In dev that is the Vite server; in a build it is
@@ -442,6 +527,14 @@ async fn translate_text(
 ) -> Result<google::Translation, String> {
     let key = state.key();
     let source = pinned_source(&source_lang);
+    let asked = (
+        text.clone(),
+        source.clone().unwrap_or_default(),
+        target_lang.trim().to_owned(),
+    );
+    if let Some(known) = state.recent.lock().expect("recent mutex poisoned").get(&asked) {
+        return Ok(known);
+    }
 
     // The monthly limit is checked, and the characters counted, before
     // anything is sent: a refused request never reaches Google.
@@ -466,6 +559,11 @@ async fn translate_text(
     match result {
         Ok(t) => {
             settle(&app, &state, reserved, t.characters);
+            state
+                .recent
+                .lock()
+                .expect("recent mutex poisoned")
+                .put(asked, t.clone());
             Ok(t)
         }
         Err(e) => {
@@ -935,6 +1033,7 @@ pub fn run() {
             pop_closed,
             pop_is_open,
             open_desk,
+            titlebar::tint_title_bar,
             db_url,
             suspend_shortcut,
             resume_shortcut,
@@ -986,25 +1085,19 @@ pub fn run() {
                 settings: Mutex::new(loaded.prefs),
                 api_key: Mutex::new(api_key),
                 usage: Mutex::new(tally),
+                recent: Mutex::default(),
             });
 
-            // Both windows are declared in tauri.conf.json with `"create":
-            // false` and built here instead.
+            // The pop-up is loaded now, so the hotkey answers at once; the desk
+            // window when it is first shown (`show_desk`). Both are declared in
+            // tauri.conf.json with `"create": false`.
             //
             // Tauri creates config-declared windows *before* it runs this hook,
             // which would let a webview finish loading and invoke a command
             // while the state above was still being read off disk — a race the
             // frontend sees as "state not managed for field `state`". Building
             // them by hand puts the two in the only order that is safe.
-            //
-            // Each may only show the app's own pages: navigation anywhere else
-            // is refused, and window.open / target=_blank open nothing.
-            for window in &app.config().app.windows {
-                tauri::WebviewWindowBuilder::from_config(&handle, window)?
-                    .on_navigation(|url| is_app_url(url))
-                    .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny)
-                    .build()?;
-            }
+            build_window(&handle, POP_LABEL, || {})?;
 
             // Registered here, before any webview has finished loading, so the
             // hotkey works from the moment the tray icon appears.
@@ -1228,5 +1321,26 @@ mod tests {
         let versions: Vec<String> = got.iter().map(|m| m.version.clone()).collect();
         let want: Vec<String> = (11..=20).rev().map(|i| format!("1.{i}.0")).collect();
         assert_eq!(versions, want);
+    }
+
+    #[test]
+    fn a_repeated_text_is_answered_from_memory_and_not_billed() {
+        let ask = |text: &str, to: &str| (text.to_owned(), String::new(), to.to_owned());
+        let answer = |text: &str| google::Translation {
+            text: text.to_owned(),
+            detected_source_language: "en".into(),
+            characters: 5,
+        };
+        let mut recent = Recent::default();
+        recent.put(ask("hello", "de"), answer("hallo"));
+        let hit = recent.get(&ask("hello", "de")).unwrap();
+        assert_eq!((hit.text.as_str(), hit.characters), ("hallo", 0));
+        assert!(recent.get(&ask("hello", "fr")).is_none());
+
+        for i in 0..RECENT_MAX {
+            recent.put(ask(&i.to_string(), "de"), answer("x"));
+        }
+        assert!(recent.get(&ask("hello", "de")).is_none(), "the oldest makes room");
+        assert_eq!(recent.0.len(), RECENT_MAX);
     }
 }
