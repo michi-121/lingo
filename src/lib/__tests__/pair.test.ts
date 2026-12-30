@@ -18,6 +18,8 @@ const base: Settings = {
   monthlyLimit: 500_000,
   checkUpdates: true,
   lastSeenVersion: "",
+  theme: "system",
+  motion: "full",
 };
 
 describe("startPair", () => {

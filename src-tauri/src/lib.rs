@@ -9,6 +9,7 @@
 mod google;
 mod secret;
 mod settings;
+mod taskicon;
 mod titlebar;
 mod usage;
 
@@ -323,6 +324,7 @@ fn build_window(
         .find(|w| w.label == label)
         .ok_or(tauri::Error::WindowNotFound)?;
     tauri::WebviewWindowBuilder::from_config(app, config)?
+        .theme(settings::window_theme(&app.state::<AppState>().snapshot().theme))
         .on_navigation(|url| is_app_url(url))
         .on_new_window(|_, _| tauri::webview::NewWindowResponse::Deny)
         .on_page_load(move |_, page| {
@@ -376,7 +378,7 @@ fn save_settings(
     next: Settings,
 ) -> Result<Settings, String> {
     let mut next = next;
-    next.monthly_limit = settings::clamp_limit(next.monthly_limit);
+    next.tidy();
     let previous = state.snapshot();
     settings::save(
         &app,
@@ -406,8 +408,29 @@ fn save_settings(
         set_topmost_watch(&app, next.stay_on_top_fullscreen);
     }
 
+    if next.theme != previous.theme || next.motion != previous.motion {
+        let theme = settings::window_theme(&next.theme);
+        for win in app.webview_windows().values() {
+            let _ = win.set_theme(theme);
+        }
+        let _ = app.emit("motion-changed", &next.motion);
+    }
+
     *state.settings.lock().expect("settings mutex poisoned") = next.clone();
     Ok(next)
+}
+
+/// The folder with the settings, the usage count and the history.
+#[tauri::command]
+fn data_dir(app: AppHandle) -> Result<String, String> {
+    let dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
+    Ok(dir.display().to_string())
+}
+
+#[tauri::command]
+fn open_data_dir(app: AppHandle) -> Result<(), String> {
+    let dir = data_dir(app.clone())?;
+    app.opener().open_path(dir, None::<&str>).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -1017,6 +1040,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_settings,
             save_settings,
+            data_dir,
+            open_data_dir,
             key_status,
             set_api_key,
             clear_api_key,
@@ -1131,6 +1156,9 @@ pub fn run() {
                 .path()
                 .app_config_dir()
                 .is_ok_and(|d| first_run_of(&d.join(LAST_RUN_FILE), env!("CARGO_PKG_VERSION")));
+            if first_run {
+                taskicon::refresh(app.config().product_name.as_deref());
+            }
             let hidden_flag = std::env::args().any(|a| a == AUTOSTART_FLAG);
             if !starts_in_tray(hidden_flag, first_run) {
                 show_desk(&handle);

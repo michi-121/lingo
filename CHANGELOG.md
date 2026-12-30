@@ -2,6 +2,15 @@
 
 All notable changes to Lingo. Versions from 0.2.0 on match the GitHub releases.
 
+## [1.5.0] — 2026-12-30
+### Added
+- Choose light or dark in Settings, or like the system, and turn animations off.
+- Open the folder with Lingo's data from Settings.
+### Changed
+- Settings are sorted into tabs, with a search across all of them.
+### Fixed
+- After an update Windows shows the new icon in the taskbar, not the old one it had stored.
+
 ## [1.4.0] — 2026-12-30
 ### Changed
 - A new icon.

@@ -5,7 +5,7 @@ import {
   isEnabled as autostartEnabled,
 } from "@tauri-apps/plugin-autostart";
 import { LangButton, LangList, LangPopover } from "../components/LangPicker";
-import { Presence } from "../components/motion/Presence";
+import { Block, Choice, Row, Section, SettingsTabs } from "../components/SettingsKit";
 import { Switch } from "../components/Switch";
 import {
   AlertIcon,
@@ -20,8 +20,10 @@ import {
 import {
   checkUpdate,
   clearApiKey,
+  dataDir,
   errorText,
   installUpdate,
+  openDataDir,
   openDownloadPage,
   openLink,
   resumeShortcut,
@@ -78,70 +80,66 @@ interface Props {
   save: (next: Settings) => Promise<Settings>;
 }
 
+type Tab = "general" | "translation" | "google" | "popup" | "data";
+
+const TABS: [Tab, string][] = [
+  ["general", "General"],
+  ["translation", "Translation"],
+  ["google", "Google key"],
+  ["popup", "Pop-up"],
+  ["data", "Data"],
+];
+
 export default function SettingsPanel({ settings, save }: Props) {
+  const status = useKeyStatus();
+  const [picked, setPicked] = useState<Tab | null>(null);
+  // Without a key nothing works, so that is where it opens then. Decided once:
+  // saving the key must not take its tab away.
+  const missing = useRef<boolean | null>(null);
+  if (missing.current === null && status) missing.current = !status.present;
+  const tab = picked ?? (missing.current ? "google" : "general");
+
   return (
     <div className="tidy-scroll h-full overflow-y-auto">
-      <div className="mx-auto max-w-2xl space-y-8 px-6 py-6">
-        <KeySection />
-        <SpendingSection settings={settings} save={save} />
-        <TranslationSection settings={settings} save={save} />
-        <PopupSection settings={settings} save={save} />
-        <SystemSection />
-        <AboutSection settings={settings} save={save} />
+      <div className="mx-auto max-w-2xl px-6 pb-8">
+        <h1 className="pb-2 pt-6 text-lg font-medium">Settings</h1>
+        <SettingsTabs tabs={TABS} tab={tab} onTab={setPicked}>
+          <LookSection settings={settings} save={save} />
+          <SystemSection settings={settings} save={save} />
+          <TranslationSection settings={settings} save={save} />
+          <KeySection />
+          <SpendingSection settings={settings} save={save} />
+          <PopupSection settings={settings} save={save} />
+          <DataSection settings={settings} save={save} />
+        </SettingsTabs>
       </div>
     </div>
   );
 }
 
-// ---- Layout helpers ---------------------------------------------------------
-
-function Section({
-  title,
-  hint,
-  children,
-}: {
-  title: string;
-  hint?: string;
-  children: React.ReactNode;
-}) {
+function LookSection({ settings, save }: Props) {
   return (
-    <section>
-      <h2 className="text-[14.5px] font-medium">
-        {title}
-      </h2>
-      {hint && (
-        <p className="mt-1 text-[12.5px] text-slate-500 dark:text-slate-400">
-          {hint}
-        </p>
-      )}
-      <div className="sheet mt-3 divide-y divide-slate-900/[0.07] rounded-xl dark:divide-white/[0.07]">
-        {children}
-      </div>
-    </section>
-  );
-}
-
-function Row({
-  label,
-  description,
-  children,
-}: {
-  label: string;
-  description?: string;
-  children?: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-start gap-4 px-4 py-3">
-      <div className="min-w-0 flex-1">
-        <p className="text-[13.5px]">{label}</p>
-        {description && (
-          <p className="mt-0.5 text-[12.5px] leading-snug text-slate-500 dark:text-slate-400">
-            {description}
-          </p>
-        )}
-      </div>
-      {children && <div className="shrink-0 pt-0.5">{children}</div>}
-    </div>
+    <Section tab="general" title="Look">
+      <Row label="Theme" find="light dark mode colour appearance">
+        <Choice
+          label="Theme"
+          value={settings.theme}
+          onChange={(theme) => void save({ ...settings, theme })}
+          options={[
+            ["system", "System"],
+            ["light", "Light"],
+            ["dark", "Dark"],
+          ]}
+        />
+      </Row>
+      <Row label="Animations" find="motion" hint="Off: everything appears at once.">
+        <Switch
+          label="Animations"
+          on={settings.motion !== "off"}
+          onChange={(on) => void save({ ...settings, motion: on ? "full" : "off" })}
+        />
+      </Row>
+    </Section>
   );
 }
 
@@ -225,12 +223,13 @@ function KeySection() {
 
   return (
     <Section
+      tab="google"
       title="Google Cloud"
       hint="Lingo translates through the Google Cloud Translation API. It needs a key
             from a Google Cloud project with that API enabled and billing set up —
             the first 500,000 characters each month are free."
     >
-      <div className="px-4 py-3">
+      <Block find="api key google cloud credentials">
         <label htmlFor="gc-key" className="mb-1.5 block text-[13.5px] font-medium">
           API key
         </label>
@@ -338,11 +337,14 @@ function KeySection() {
             </button>
           )}
         </div>
-      </div>
+      </Block>
 
-      <KeyGuide open={status !== null && !saved} />
+      <Block find="how to get a key steps billing quota">
+        <KeyGuide open={status !== null && !saved} />
+      </Block>
 
-      <div className="flex items-start gap-2.5 px-4 py-3 text-[12.5px] leading-snug text-slate-500 dark:text-slate-400">
+      <Block find="where the key is kept security">
+        <div className="flex items-start gap-2.5 text-[12.5px] leading-snug text-slate-500 dark:text-slate-400">
         <KeyIcon className="mt-[2px] shrink-0 text-[14px]" />
         <p>
           Lingo keeps the key in {KEY_HOME} and never hands it to the part of
@@ -351,7 +353,8 @@ function KeySection() {
           it under <em>Credentials</em> in the Cloud console and make a new
           one.
         </p>
-      </div>
+        </div>
+      </Block>
     </Section>
   );
 }
@@ -361,7 +364,7 @@ function KeyGuide({ open }: { open: boolean }) {
   const step = "text-[12.5px] leading-snug text-slate-600 dark:text-slate-300";
   const note = "mt-0.5 block text-[12px] text-slate-500 dark:text-slate-400";
   return (
-    <details open={open} className="group px-4 py-3">
+    <details open={open} className="group">
       <summary className="cursor-pointer select-none text-[13px] text-slate-700 dark:text-slate-200">
         How to get a key (about 5 minutes)
       </summary>
@@ -434,12 +437,14 @@ function SpendingSection({ settings, save }: Props) {
 
   return (
     <Section
+      tab="google"
       title="Spending limit"
       hint="Lingo counts the characters it sends and stops before a month goes past this. A refused translation is not sent, so it costs nothing."
     >
       <Row
         label="Characters a month"
-        description={
+        find="spending limit cost price money"
+        hint={
           settings.monthlyLimit <= FREE_TIER
             ? "Inside Google's free 500,000 characters, so Lingo alone cannot cost you anything."
             : `Past the free 500,000 characters Google charges $${USD_PER_MILLION} per million: this limit is ${worstCase(settings.monthlyLimit)} a month from Lingo.`
@@ -460,11 +465,13 @@ function SpendingSection({ settings, save }: Props) {
           ))}
         </select>
       </Row>
-      <div className="px-4 py-3 text-[12px] leading-snug text-slate-500 dark:text-slate-400">
-        This only counts Lingo. Anything else using the same Google project
-        spends the same free tier, so the daily quota in the key steps above is
-        the stop that covers everything.
-      </div>
+      <Block find="quota free tier other apps">
+        <p className="set-hint">
+          This only counts Lingo. Anything else using the same Google project
+          spends the same free tier, so the daily quota in the key steps above is
+          the stop that covers everything.
+        </p>
+      </Block>
     </Section>
   );
 }
@@ -479,12 +486,14 @@ function TranslationSection({ settings, save }: Props) {
   const opening = startPair(settings);
 
   return (
+    <>
     <Section
-      title="Translation"
+      tab="translation"
+      title="Languages"
       hint="The pair a window opens on. Changing either one here takes effect
             straight away, whichever way the switch below is set."
     >
-      <Row label="Translate from">
+      <Row label="Translate from" find="source language">
         <div className="relative">
           <LangButton
             label={
@@ -515,7 +524,7 @@ function TranslationSection({ settings, save }: Props) {
         </div>
       </Row>
 
-      <Row label="Translate into">
+      <Row label="Translate into" find="target language">
         <div className="relative">
           <LangButton
             label={nameOf(languages, settings.targetLang)}
@@ -543,7 +552,7 @@ function TranslationSection({ settings, save }: Props) {
 
       <Row
         label="Remember the last pair"
-        description={
+        hint={
           settings.rememberLastLang
             ? `Switching languages in the pop-up sticks. Right now that means ${nameOf(
                 languages,
@@ -568,46 +577,11 @@ function TranslationSection({ settings, save }: Props) {
         />
       </Row>
     </Section>
-  );
-}
 
-// ---- Pop-up behaviour -------------------------------------------------------
-
-function PopupSection({ settings, save }: Props) {
-  return (
-    <Section title="Pop-up">
-      <Row
-        label="Shortcut"
-        description="Summons the translator over whatever you are doing. Press it again to dismiss."
-      >
-        <HotkeyRecorder settings={settings} save={save} />
-      </Row>
-
-      <Row
-        label="Start from the clipboard"
-        description="Opens with whatever you last copied, already translated. Long clippings are ignored rather than being billed for uninvited."
-      >
-        <Switch
-          label="Start from the clipboard"
-          on={settings.prefillClipboard}
-          onChange={(v) => void save({ ...settings, prefillClipboard: v })}
-        />
-      </Row>
-
-      <Row
-        label="Keep text when reopening"
-        description="Leaves whatever you were translating in the pop-up when you close it, so it is still there next time."
-      >
-        <Switch
-          label="Keep text when reopening"
-          on={settings.preserveInput}
-          onChange={(v) => void save({ ...settings, preserveInput: v })}
-        />
-      </Row>
-
+    <Section tab="translation" title="While translating">
       <Row
         label="Translate as you type"
-        description="Off means nothing is sent to Google — and nothing is billed — until you press Enter."
+        hint="Off means nothing is sent to Google — and nothing is billed — until you press Enter."
       >
         <Switch
           label="Translate as you type"
@@ -618,7 +592,7 @@ function PopupSection({ settings, save }: Props) {
 
       <Row
         label="Copy automatically"
-        description="Puts each translation on the clipboard the moment it arrives."
+        hint="Puts each translation on the clipboard the moment it arrives."
       >
         <Switch
           label="Copy automatically"
@@ -626,21 +600,49 @@ function PopupSection({ settings, save }: Props) {
           onChange={(v) => void save({ ...settings, autoCopy: v })}
         />
       </Row>
+    </Section>
+    </>
+  );
+}
+
+// ---- Pop-up behaviour -------------------------------------------------------
+
+function PopupSection({ settings, save }: Props) {
+  return (
+    <Section tab="popup" title="Pop-up">
+      <Row
+        label="Hotkey"
+        find="shortcut keyboard global"
+        hint="Summons the translator over whatever you are doing. Press it again to dismiss."
+      >
+        <HotkeyRecorder settings={settings} save={save} />
+      </Row>
 
       <Row
-        label="Keep a history"
-        description="Translations you copy are saved locally so you can find them again."
+        label="Start from the clipboard"
+        hint="Opens with whatever you last copied, already translated. Long clippings are ignored rather than being billed for uninvited."
       >
         <Switch
-          label="Keep a history"
-          on={settings.saveHistory}
-          onChange={(v) => void save({ ...settings, saveHistory: v })}
+          label="Start from the clipboard"
+          on={settings.prefillClipboard}
+          onChange={(v) => void save({ ...settings, prefillClipboard: v })}
+        />
+      </Row>
+
+      <Row
+        label="Keep text when reopening"
+        hint="Leaves whatever you were translating in the pop-up when you close it, so it is still there next time."
+      >
+        <Switch
+          label="Keep text when reopening"
+          on={settings.preserveInput}
+          onChange={(v) => void save({ ...settings, preserveInput: v })}
         />
       </Row>
 
       <Row
         label="Stay on top of fullscreen apps"
-        description="Keeps the pop-up visible above games and fullscreen video, even when they try to reclaim focus."
+        hint="Keeps the pop-up visible above games and fullscreen video, even when they try to reclaim focus."
       >
         <Switch
           label="Stay on top of fullscreen apps"
@@ -767,7 +769,7 @@ function HotkeyRecorder({ settings, save }: Props) {
 // ---- System -----------------------------------------------------------------
 
 // Nothing here is a Lingo setting — autostart lives with the OS.
-function SystemSection() {
+function SystemSection({ settings, save }: Props) {
   const [autostart, setAutostart] = useState<boolean | null>(null);
   const [error, setError] = useState("");
 
@@ -791,10 +793,11 @@ function SystemSection() {
   };
 
   return (
-    <Section title="System">
+    <Section tab="general" title="System">
       <Row
         label="Start with the computer"
-        description="Lingo waits in the tray, so the shortcut works straight after login."
+        find="autostart launch login"
+        hint="Lingo waits in the tray, so the shortcut works straight after login."
       >
         {autostart === null ? (
           <span className="text-[12px] text-slate-400">unavailable</span>
@@ -808,15 +811,16 @@ function SystemSection() {
       </Row>
 
       {error && (
-        <p className="px-4 py-2 text-[12.5px] text-rose-600 dark:text-rose-400">
+        <p role="alert" className="py-2 text-[12.5px] text-rose-600 dark:text-rose-400">
           {error}
         </p>
       )}
+      <UpdateRow settings={settings} save={save} />
     </Section>
   );
 }
 
-// ---- About ------------------------------------------------------------------
+// ---- Updates ------------------------------------------------------------------
 
 function UpdateRow({ settings, save }: Props) {
   // A newer release the daily check already found shows here at once, as it
@@ -870,10 +874,10 @@ function UpdateRow({ settings, save }: Props) {
   };
 
   return (
-    <Section title="Updates">
+    <>
       <Row
         label="Check for updates"
-        description="Once a day, Lingo asks GitHub for the version numbers and notes of its newest releases. Nothing else is sent, and nothing is downloaded until you press Install."
+        hint="Once a day, Lingo asks GitHub for the version numbers and notes of its newest releases. Nothing else is sent, and nothing is downloaded until you press Install."
       >
         <Switch
           label="Check for updates"
@@ -881,47 +885,29 @@ function UpdateRow({ settings, save }: Props) {
           onChange={(v) => void save({ ...settings, checkUpdates: v })}
         />
       </Row>
-      <div className="flex flex-wrap items-center gap-3 px-4 py-3 text-[12.5px]">
-        <span className="text-slate-500 dark:text-slate-400">
-          Version {__APP_VERSION__}
-        </span>
-        <button
-          type="button"
-          onClick={() => void check()}
-          disabled={state === "checking"}
-          className="ghost px-2 py-1 text-[12.5px] disabled:opacity-40"
-        >
-          {state === "checking" ? "Checking…" : "Check now"}
-        </button>
-        {message && (
-          <span key={message} className="fx-appear text-slate-500 dark:text-slate-400">
-            {message}
-          </span>
-        )}
-        {newer && (
+      <Row label={`Version ${__APP_VERSION__}`} find="update install download" hint={message || undefined}>
+        {newer ? (
           <>
             <button
               type="button"
-              onClick={() => void install(newer)}
-              disabled={installing !== null}
-              className="btn-main px-2.5 py-1 text-[12.5px]"
-            >
-              {installLabel(newer, installing)}
-            </button>
-            <button
-              type="button"
-              onClick={() => void openDownloadPage()}
+              className="set-btn"
               title="The release page on GitHub, to download the installer yourself"
-              className="inline-flex items-center gap-1 font-medium text-iris-600 hover:text-iris-700 dark:text-iris-300"
+              onClick={() => void openDownloadPage()}
             >
               Download page
-              <ExternalIcon className="text-[12px]" />
+            </button>
+            <button type="button" className="set-btn is-main" disabled={installing !== null} onClick={() => void install(newer)}>
+              {installLabel(newer, installing)}
             </button>
           </>
+        ) : (
+          <button type="button" className="set-btn" disabled={state === "checking"} onClick={() => void check()}>
+            {state === "checking" ? "Checking…" : "Check now"}
+          </button>
         )}
-      </div>
-      <Presence when={newer !== null && entries.length > 0} motion="fold">
-        <div className="px-4 py-3">
+      </Row>
+      {newer !== null && entries.length > 0 && (
+        <Block find="what's new">
           <p className="text-[13.5px] font-medium">
             {entries.length > 1
               ? `What's new since ${__APP_VERSION__}`
@@ -934,25 +920,49 @@ function UpdateRow({ settings, save }: Props) {
             Install downloads it from GitHub, checks it is signed by Lingo,
             installs it and restarts Lingo. Your key, settings and history stay.
           </p>
-        </div>
-      </Presence>
-    </Section>
+        </Block>
+      )}
+    </>
   );
 }
 
-function AboutSection({ settings, save }: Props) {
+// ---- Data -------------------------------------------------------------------
+
+function DataSection({ settings, save }: Props) {
+  const [folder, setFolder] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    dataDir()
+      .then(setFolder)
+      .catch(() => setFolder(""));
+  }, []);
   return (
     <>
-    <UpdateRow settings={settings} save={save} />
-    <section className="pb-2">
-      <h2 className="text-[14.5px] font-medium">
-        About
-      </h2>
-      <div className="mt-3 space-y-2 text-[12.5px] leading-relaxed text-slate-500 dark:text-slate-400">
-        <p>
-          Lingo {__APP_VERSION__} — a pop-up translator built on the Google Cloud
-          Translation API.
-        </p>
+    <Section tab="data" title="On this computer">
+      <Row
+        label="Keep a history"
+        hint="Translations you copy are saved locally so you can find them again."
+      >
+        <Switch
+          label="Keep a history"
+          on={settings.saveHistory}
+          onChange={(v) => void save({ ...settings, saveHistory: v })}
+        />
+      </Row>
+
+      <Row
+        label="Data folder"
+        find="open location files"
+        hint={error || <span className="set-path">{folder}</span>}
+      >
+        <button type="button" className="set-btn" onClick={() => void openDataDir().catch((e) => setError(errorText(e)))}>
+          Open
+        </button>
+      </Row>
+    </Section>
+    <Section tab="data" title="Privacy">
+      <Block find="privacy google data sent encrypted">
+        <div className="space-y-2 text-[12.5px] leading-relaxed text-slate-500 dark:text-slate-400">
         <p>
           The API key is kept in {KEY_HOME}. Your preferences are a{" "}
           <code>settings.json</code> in Lingo&apos;s own config folder, the
@@ -970,8 +980,9 @@ function AboutSection({ settings, save }: Props) {
           differs from the free consumer endpoint — but it is still someone
           else&apos;s server, so treat it accordingly.
         </p>
-      </div>
-    </section>
+        </div>
+      </Block>
+    </Section>
     </>
   );
 }

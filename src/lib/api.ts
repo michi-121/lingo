@@ -26,6 +26,10 @@ export const saveSettings = (next: Settings): Promise<Settings> =>
 // ---- The key ----------------------------------------------------------------
 
 /** Whether a key is saved, and the last four characters of it. Never the key. */
+/** The folder with the settings, the usage count and the history. */
+export const dataDir = (): Promise<string> => invoke("data_dir");
+export const openDataDir = (): Promise<void> => invoke("open_data_dir");
+
 export const keyStatus = (): Promise<KeyStatus> => invoke("key_status");
 
 /** Store a key. Not checked here — call {@link verifyKey} for that. */

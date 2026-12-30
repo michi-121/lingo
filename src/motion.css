@@ -95,6 +95,8 @@ button:not(.no-press) {
     scale 0.14s var(--ease-out);
 }
 button:not(.no-press):active:not(:disabled) { scale: 0.96; }
+/* What opens a menu keeps still: the menu is its answer. */
+button[aria-haspopup]:not(.no-press):active:not(:disabled) { scale: 1; }
 
 /* ---------- on/off switch ---------- */
 .switch {
@@ -157,4 +159,14 @@ details[open]::details-content { block-size: auto; opacity: 1; }
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
   }
+}
+/* The same, turned off in Settings (lib/look.ts). */
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
 }

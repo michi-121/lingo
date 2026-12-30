@@ -26,11 +26,29 @@ body {
 :root {
   --switch-off: theme("colors.slate.300");
   --switch-on: theme("colors.iris.600");
+  --set-text: theme("colors.slate.800");
+  --set-muted: theme("colors.slate.500");
+  --set-accent: theme("colors.iris.600");
+  --set-fill: theme("colors.iris.600");
+  --set-on-fill: #fff;
+  --set-panel: #fff;
+  --set-line: rgb(15 23 42 / 0.08);
+  --set-line-strong: rgb(15 23 42 / 0.14);
+  --set-hover: rgb(15 23 42 / 0.05);
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --switch-off: theme("colors.slate.700");
     --switch-on: theme("colors.iris.500");
+    --set-text: theme("colors.slate.200");
+    --set-muted: theme("colors.slate.400");
+    --set-accent: theme("colors.iris.400");
+    --set-fill: theme("colors.iris.500");
+    --set-on-fill: #fff;
+    --set-panel: #171a23;
+    --set-line: rgb(255 255 255 / 0.08);
+    --set-line-strong: rgb(255 255 255 / 0.14);
+    --set-hover: rgb(255 255 255 / 0.07);
   }
 }
 

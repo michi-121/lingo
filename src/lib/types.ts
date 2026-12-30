@@ -1,4 +1,5 @@
 import type { MissedRelease } from "./changelog";
+import type { Motion, Theme } from "./look";
 
 /**
  * Mirrors `Settings` in src-tauri/src/settings.rs (serialised camelCase).
@@ -35,6 +36,8 @@ export interface Settings {
   checkUpdates: boolean;
   /** Version whose "What's new" was seen; "" until the desk window sets it. */
   lastSeenVersion: string;
+  theme: Theme;
+  motion: Motion;
 }
 
 /** Everything the UI is told about the saved API key. */

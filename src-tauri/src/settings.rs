@@ -86,6 +86,33 @@ pub struct Settings {
     /// The version whose "What's new" the user has seen (or that was running
     /// when the field first appeared). Empty until the desk window sets it.
     pub last_seen_version: String,
+    /// "system" | "light" | "dark"
+    pub theme: String,
+    /// "full" | "off". The system's own "reduce motion" counts as off too.
+    pub motion: String,
+}
+
+/// The window theme a setting stands for; `None` follows the system. The pages
+/// only ask for `prefers-color-scheme`, which is their window's theme.
+pub fn window_theme(theme: &str) -> Option<tauri::Theme> {
+    match theme {
+        "light" => Some(tauri::Theme::Light),
+        "dark" => Some(tauri::Theme::Dark),
+        _ => None,
+    }
+}
+
+impl Settings {
+    /// What isn't one of the choices goes back to the default.
+    pub fn tidy(&mut self) {
+        self.monthly_limit = clamp_limit(self.monthly_limit);
+        if !["light", "dark"].contains(&self.theme.as_str()) {
+            self.theme = "system".into();
+        }
+        if self.motion != "off" {
+            self.motion = "full".into();
+        }
+    }
 }
 
 impl Default for Settings {
@@ -106,6 +133,8 @@ impl Default for Settings {
             monthly_limit: DEFAULT_MONTHLY_LIMIT,
             check_updates: true,
             last_seen_version: String::new(),
+            theme: "system".into(),
+            motion: "full".into(),
         }
     }
 }
@@ -198,7 +227,7 @@ pub fn load(app: &AppHandle) -> Stored {
     // default would claim a pair the user never picked.
     stored.prefs.last_source_lang = normalise_lang(&stored.prefs.last_source_lang);
     stored.prefs.last_target_lang = normalise_lang(&stored.prefs.last_target_lang);
-    stored.prefs.monthly_limit = clamp_limit(stored.prefs.monthly_limit);
+    stored.prefs.tidy();
     stored
 }
 
@@ -232,6 +261,18 @@ pub fn key_hint(api_key: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_real_looks_are_kept() {
+        let mut s = Settings { theme: "pink".into(), motion: "wild".into(), ..Settings::default() };
+        s.tidy();
+        assert_eq!((s.theme.as_str(), s.motion.as_str()), ("system", "full"));
+        let mut s = Settings { theme: "dark".into(), motion: "off".into(), ..Settings::default() };
+        s.tidy();
+        assert_eq!((s.theme.as_str(), s.motion.as_str()), ("dark", "off"));
+        assert_eq!(window_theme("light"), Some(tauri::Theme::Light));
+        assert_eq!(window_theme("system"), None);
+    }
 
     #[test]
     fn regions_google_does_not_know_are_dropped() {

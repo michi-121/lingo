@@ -1,0 +1,194 @@
+/* The settings screen (components/SettingsKit.tsx). The same file in Dash and
+   Lingo; each gives its own --set-* colours in index.css. */
+
+.set-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 6px 22px;
+  border-bottom: 1px solid var(--set-line-strong);
+}
+.set-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.set-tab {
+  position: relative;
+  margin-bottom: -1px;
+  padding: 7px 1px 10px;
+  color: var(--set-muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.set-tab:hover,
+.set-tab[aria-selected="true"] {
+  color: var(--set-text);
+}
+/* Drawn from its middle when the tab is opened. */
+.set-tab::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--set-accent);
+  scale: 0 1;
+  transition: scale 0.26s var(--ease-out);
+}
+.set-tab[aria-selected="true"]::after {
+  scale: 1 1;
+}
+
+.set-find {
+  position: relative;
+  flex: 0 1 220px;
+  min-width: 150px;
+  margin-bottom: 7px;
+  color: var(--set-muted);
+}
+.set-find > svg {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.set-find input,
+.set-num {
+  border: 1px solid var(--set-line-strong);
+  border-radius: 8px;
+  background: var(--set-panel);
+  color: var(--set-text);
+  font-size: 13px;
+  outline: none;
+}
+.set-find input {
+  width: 100%;
+  padding: 5px 28px 5px 31px;
+}
+.set-find input::placeholder {
+  color: var(--set-muted);
+}
+.set-num {
+  width: 72px;
+  padding: 4px 8px;
+  text-align: right;
+}
+.set-find input:focus-visible,
+.set-num:focus-visible {
+  border-color: var(--set-accent);
+}
+.set-find button {
+  position: absolute;
+  inset: 0 4px 0 auto;
+  display: grid;
+  place-items: center;
+  width: 24px;
+}
+.set-find button:hover {
+  color: var(--set-text);
+}
+
+.set-section {
+  margin-top: 22px;
+}
+.set-section h2 {
+  font-size: 14px;
+  font-weight: 500;
+}
+.set-panel {
+  margin-top: 8px;
+  padding: 2px 16px;
+  border: 1px solid var(--set-line);
+  border-radius: 12px;
+  background: var(--set-panel);
+}
+.set-row {
+  padding: 11px 0;
+  font-size: 13.5px;
+}
+.set-row + .set-row {
+  border-top: 1px solid var(--set-line);
+}
+.set-row__line {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.set-row__text {
+  flex: 1;
+  min-width: 0;
+}
+.set-row__control {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 60%;
+}
+.set-hint {
+  margin-top: 2px;
+  color: var(--set-muted);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.set-path {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11.5px;
+  word-break: break-all;
+}
+
+.set-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.set-choice button,
+.set-btn {
+  padding: 4px 10px;
+  border: 1px solid var(--set-line-strong);
+  border-radius: 8px;
+  color: var(--set-text);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.set-choice button:hover,
+.set-btn:hover:not(:disabled) {
+  background: var(--set-hover);
+}
+.set-choice button[aria-checked="true"],
+.set-btn.is-main {
+  border-color: transparent;
+  background: var(--set-fill);
+  color: var(--set-on-fill);
+}
+.set-btn:disabled {
+  opacity: 0.5;
+}
+/* Inside its box: the scrolling part starts right above. */
+.set-tab:focus-visible {
+  outline: 2px solid var(--set-accent);
+  outline-offset: -1px;
+  border-radius: 4px;
+}
+.set-find button:focus-visible,
+.set-choice button:focus-visible,
+.set-btn:focus-visible {
+  outline: 2px solid var(--set-accent);
+  outline-offset: 2px;
+}
+
+/* Of what was looked for, only what was found. */
+.set-body.is-found > .set-section:not(:has(.set-row)),
+.set-none {
+  display: none;
+}
+.set-body.is-found:not(:has(.set-row)) + .set-none {
+  display: block;
+  padding: 40px 0;
+  color: var(--set-muted);
+  font-size: 13.5px;
+  text-align: center;
+}

@@ -1,4 +1,7 @@
-/** Whether the system allows motion. Effects run from script ask first. */
+/** Whether the system and the settings (lib/look.ts) allow motion. Effects run from script ask first. */
 export function motionOn(): boolean {
-  return !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return (
+    document.documentElement.dataset.motion !== "off" &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
 }
