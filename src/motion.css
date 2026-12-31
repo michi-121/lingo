@@ -94,9 +94,10 @@ button:not(.no-press) {
     opacity 0.15s ease,
     scale 0.14s var(--ease-out);
 }
-button:not(.no-press):active:not(:disabled) { scale: 0.96; }
-/* What opens a menu keeps still: the menu is its answer. */
-button[aria-haspopup]:not(.no-press):active:not(:disabled) { scale: 1; }
+/* Not what opens a menu: the menu is its answer. No rule for it at all, since even
+   `scale: 1` starts an animation, and Windows then draws its words softer for a
+   moment, which looks like a nudge. */
+button:not(.no-press, [aria-haspopup]):active:not(:disabled) { scale: 0.96; }
 
 /* ---------- on/off switch ---------- */
 .switch {

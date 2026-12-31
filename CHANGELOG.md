@@ -2,6 +2,13 @@
 
 All notable changes to Lingo. Versions from 0.2.0 on match the GitHub releases.
 
+## [1.5.2] — 2026-12-31
+### Changed
+- The list of spending limits opens in Lingo's own look.
+- Scrollbars are slim and rounded, the same in all windows and in the app's colours.
+### Fixed
+- Buttons that open a menu no longer seem to nudge when pressed.
+
 ## [1.5.1] — 2026-12-31
 ### Fixed
 - Settings no longer move sideways between tabs when one of them needs a scrollbar.
