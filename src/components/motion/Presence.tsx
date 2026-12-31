@@ -58,8 +58,8 @@ function usePresence<T>(
 
 type Props<T> = Omit<HTMLAttributes<HTMLDivElement>, "children"> & {
   when: T | Nothing;
-  /** "pop" floats, "fold" makes room for itself, "own" has its own CSS. */
-  motion: "pop" | "fold" | "own";
+  /** "pop" floats, "drop" is a list under its button (controls.css), "fold" makes room for itself, "own" has its own CSS. */
+  motion: "pop" | "drop" | "fold" | "own";
   /** A function gets what `when` was last, also while it goes. */
   children?: ReactNode | ((value: T) => ReactNode);
 };

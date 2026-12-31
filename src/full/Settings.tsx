@@ -34,7 +34,7 @@ import {
 import { acceleratorToKeys, eventToChord, IS_MAC } from "../lib/shortcut";
 import { installLabel, isNewer, knownUpdate, remember } from "../lib/updates";
 import { missedEntries, type MissedRelease } from "../lib/changelog";
-import { ReleaseEntries } from "./WhatsNew";
+import { ReleaseEntries, ReleaseHistory } from "./WhatsNew";
 import { nameOf } from "../lib/languages";
 import { startPair, withDefaultPair } from "../lib/pair";
 import { useKeyStatus } from "../lib/useKeyStatus";
@@ -922,6 +922,9 @@ function UpdateRow({ settings, save }: Props) {
           </p>
         </Block>
       )}
+      <Block find="release history changelog what's new older versions">
+        <ReleaseHistory version={__APP_VERSION__} />
+      </Block>
     </>
   );
 }

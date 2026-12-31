@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { ChangelogEntry, ChangelogSection } from "../lib/changelog";
+import { RELEASES } from "../lib/releases";
 import { ChevronDownIcon } from "../components/icons";
 import { Presence } from "../components/motion/Presence";
 
@@ -61,16 +62,19 @@ export default function WhatsNew({ version, entries, more, onDone }: Props) {
  * before it is installed (Settings, and `compact` in the sidebar notice, where
  * it takes the notice's colour). With one version, just its changes (the title
  * around it names it); with several, the newest open and the rest folded.
+ * With `installed` it is the history: all folded, that version marked.
  */
 export function ReleaseEntries({
   entries,
   compact = false,
+  installed,
 }: {
   entries: ChangelogEntry[];
   compact?: boolean;
+  installed?: string;
 }) {
-  const [open, setOpen] = useState<Set<string>>(() => new Set(entries.slice(0, 1).map((e) => e.version)));
-  if (entries.length === 1) return <ChangeSections sections={entries[0].sections} compact={compact} />;
+  const [open, setOpen] = useState<Set<string>>(() => new Set(entries.slice(0, installed === undefined ? 1 : 0).map((e) => e.version)));
+  if (entries.length === 1 && installed === undefined) return <ChangeSections sections={entries[0].sections} compact={compact} />;
   return (
     <div
       className={
@@ -110,6 +114,11 @@ export function ReleaseEntries({
               {entry.date && !compact && (
                 <span className="text-[12px] text-slate-400 dark:text-slate-500">{formatDate(entry.date)}</span>
               )}
+              {entry.version === installed && (
+                <span className="rounded-md bg-slate-900/[0.06] px-1.5 text-[11.5px] leading-5 text-slate-600 dark:bg-white/10 dark:text-slate-300">
+                  Installed
+                </span>
+              )}
               {!isOpen && (
                 <span
                   className={`ml-auto ${compact ? "text-[11px] opacity-60" : "text-[12px] text-slate-400 dark:text-slate-500"}`}
@@ -127,6 +136,21 @@ export function ReleaseEntries({
         );
       })}
     </div>
+  );
+}
+
+/** Every release so far, in Settings beside the update check: a line each that opens. */
+export function ReleaseHistory({ version }: { version: string }) {
+  return (
+    <section aria-labelledby="history-title" className="min-w-0 flex-1">
+      <h3 id="history-title">
+        Release history
+      </h3>
+      <p className="mt-0.5 text-[12.5px] text-slate-500 dark:text-slate-400">What each version brought, newest first.</p>
+      <div className="tidy-scroll mt-2 max-h-72 overflow-y-auto pr-1">
+        <ReleaseEntries entries={RELEASES} installed={version} />
+      </div>
+    </section>
   );
 }
 

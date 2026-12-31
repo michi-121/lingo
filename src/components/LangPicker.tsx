@@ -330,7 +330,7 @@ export function LangPopover({
         align === "right" ? "right-0" : "left-0"
       }`}
     >
-      <Presence when={open} motion="pop">
+      <Presence when={open} motion="drop">
         {children}
       </Presence>
     </div>
